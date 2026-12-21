@@ -2,6 +2,23 @@
 
 [CMU Deep Learning Systems](https://dlsyscourse.org/assignments/) 的非官方中文翻译。
 
+## HW1–HW4
+
+| 作业 | MoGrade 自测版 | 中文直译版 | 自测进度 | 课程原版 |
+| --- | --- | --- | --- | --- |
+| HW1 · 自动微分 | [做题](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw1/hw1-mograde.ipynb) · [阅读](hw1/hw1-mograde.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw1/hw1-mograde.ipynb) | [打开](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw1/hw1-zh.ipynb) · [阅读](hw1/hw1-zh.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw1/hw1-zh.ipynb) | [6 项](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw1) | [aef53fc](https://github.com/dlsyscourse/hw1/blob/aef53fc0a64652fb280a392d9194ee70d14d093a/hw1.ipynb) |
+| HW2 · 神经网络库 | [做题](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw2/hw2-mograde.ipynb) · [阅读](hw2/hw2-mograde.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw2/hw2-mograde.ipynb) | [打开](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw2/hw2-zh.ipynb) · [阅读](hw2/hw2-zh.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw2/hw2-zh.ipynb) | [19 项](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw2) | [efd456b](https://github.com/dlsyscourse/hw2/blob/efd456b97e22fd3ce49d338bad1249a104147816/hw2.ipynb) |
+| HW3 · NDArray 与 CUDA | [做题](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw3/hw3-mograde.ipynb) · [阅读](hw3/hw3-mograde.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw3/hw3-mograde.ipynb) | [打开](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw3/hw3-zh.ipynb) · [阅读](hw3/hw3-zh.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw3/hw3-zh.ipynb) | [9 项](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw3) | [b8e8825](https://github.com/dlsyscourse/hw3/blob/b8e8825b983e7f0ef494d978a1e272406b482b72/hw3.ipynb) |
+| HW4 · 卷积与序列模型 | [做题](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw4/hw4-mograde.ipynb) · [阅读](hw4/hw4-mograde.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw4/hw4-mograde.ipynb) | [打开](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw4/hw4-zh.ipynb) · [阅读](hw4/hw4-zh.ipynb) · [下载](https://github.com/moxiao11/CMU10-414-714/raw/refs/heads/main/hw4/hw4-zh.ipynb) | [10 项](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw4) | [f12d0b7](https://github.com/dlsyscourse/hw4/blob/f12d0b734e3663c8ceb63c4ade615bfd9e9f87af/hw4.ipynb) |
+
+在 Colab 打开自测版，保存副本，运行环境准备和连接单元。已有的 `10714/hwN` 目录会继续使用。各作业共用同一个 MoGrade 密钥，24 小时内无需重置。将密钥粘贴到隐藏输入框即可，切勿写入代码。密钥保留在当前运行时的环境变量里，请只运行可信代码。
+
+每个提交单元会在 Colab 重新运行该项的课程公开测试。一个测试函数对应一个检查点，必测用例全部通过才计入。仅同步测试计数，不上传源码、模型或数据。页面记录各项单次最佳成绩。自测结果与课程私有评分独立，不向 CMU 提交。
+
+- HW2 请先迁移 HW1 的实现。两种图像变换在同一单元中分别提交。
+- HW3 前五项使用 CPU，后四项切换到 GPU。重新准备环境、连接和编译后再测。全部跳过的 CUDA 项不会记为通过。
+- HW4 请先按提示补全前几次作业的代码，再编译后端。未启用 GPU 时，课程标为可选的 GPU 用例会跳过。
+
 ## HW0 · 作业 0
 
 | 版本 | 适用场景 | 作业入口 |
@@ -21,4 +38,4 @@
 
 ### 维护两个版本
 
-在仓库根目录运行 `python3 scripts/build_hw0.py` 可从直译版生成自测版。自测版沿用题面、公式、本地测试和训练代码，单独调整环境准备及提交说明，并添加连接和查分单元。[MoGrade 客户端与测评服务源码](https://github.com/moxiao11/testTools) 在独立仓库维护。
+在仓库根目录运行 `python3 scripts/build_hw0.py` 可从直译版生成 HW0 自测版，运行 `python3 scripts/build_course.py` 可生成 HW1–HW4 自测版。自测版沿用题面、公式、本地测试和训练代码，单独调整环境准备及提交说明，并添加连接和查分单元。[MoGrade 客户端与测评服务源码](https://github.com/moxiao11/testTools) 在独立仓库维护。
