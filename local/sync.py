@@ -114,7 +114,104 @@ def desktop_upload(home, hw, raw):
         raise OSError("上传后回读不一致，稍后重试。")
 
 
+KEY_FILE = Path.home() / ".config/cser/cmu10714-upload"
+
+
+def bind():
+    import getpass
+    import re
+    if not sys.stdin.isatty():
+        raise ValueError("请在交互式终端绑定。")
+    key = getpass.getpass("请粘贴 MoGrade「代码同步」中的设备上传密钥（隐藏输入）：").strip()
+    if not re.fullmatch(r"ms_[a-f0-9]{64}", key):
+        raise ValueError("请使用设备上传密钥，不要使用 Colab 密钥。")
+    KEY_FILE.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=KEY_FILE.parent, mode="w", delete=False) as tmp:
+        tmp.write(key)
+    os.replace(tmp.name, KEY_FILE)
+    print("已保存设备密钥，请运行 python3 sync.py --backend mograde --watch 开始同步。")
+
+
+def send_source(hw, raw):
+    try:
+        import requests
+    except ImportError:
+        raise ValueError("请安装 requests 后重试。") from None
+    if not KEY_FILE.is_file() or KEY_FILE.is_symlink() or KEY_FILE.stat().st_mode & 0o077:
+        raise ValueError("请运行 python3 sync.py --bind 安全保存设备密钥。")
+    if len(raw) > 256 * 1024:
+        raise ValueError("源码包超过 256 KiB，请检查是否误写入了数据。")
+    digest = hashlib.sha256(raw).hexdigest()
+    headers = {"Authorization": "Bearer " + KEY_FILE.read_text().strip(),
+               "X-Source-SHA256": digest, "Content-Type": "application/zip"}
+    try:
+        response = requests.put(GRADE + "api/source/" + hw, data=raw, headers=headers,
+                                timeout=(6, 15), allow_redirects=False)
+        if response.status_code == 401:
+            raise ValueError("设备密钥已撤销或过期，请在 MoGrade 重新绑定。")
+        if response.status_code != 200:
+            raise OSError(f"MoGrade 返回 HTTP {response.status_code}")
+        if response.json().get("revision") != digest:
+            raise OSError("MoGrade 回传版本不匹配")
+    except requests.RequestException as exc:
+        raise OSError(f"MoGrade 网络异常（{type(exc).__name__}）") from None
+
+
+def watch_sources(names):
+    """按作业合并连续保存。慢请求和重试只阻塞对应的作业。"""
+    from concurrent.futures import ThreadPoolExecutor
+    states = dict.fromkeys(names, "等待首次上传")
+    previous, due, inflight, sent, failures = {}, {}, {}, {}, {}
+    print("MoGrade 正在监听", ", ".join(names), flush=True)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        while True:
+            for hw in names:
+                now = time.monotonic()
+                try:
+                    if hw in inflight:
+                        future, digest, started = inflight[hw]
+                        if not future.done():
+                            continue
+                        del inflight[hw]
+                        future.result()
+                        sent[hw] = digest
+                        failures[hw] = 0
+                        update_status(states, hw, f"已校验    {digest[:12]}  ·  {now-started:.1f} 秒", True)
+                        print(hw, "已校验", digest[:12], flush=True)
+                    # 先检查文件元数据，避免空闲时反复压缩。
+                    stamp = []
+                    for name in COURSES[hw]["files"]:
+                        info = (ROOT / hw / name).lstat()
+                        stamp.append((info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+                    if previous.get(hw) != stamp:
+                        previous[hw] = stamp
+                        due[hw] = now + 0.8
+                        update_status(states, hw, "等待保存完成", True)
+                    if hw not in due or now < due[hw]:
+                        continue
+                    raw = archive(hw)
+                    digest = hashlib.sha256(raw).hexdigest()
+                    del due[hw]
+                    if sent.get(hw) == digest:
+                        update_status(states, hw, "已校验    " + digest[:12], True)
+                        continue
+                    save(hw, raw)
+                    update_status(states, hw, "正在上传  " + digest[:12], True)
+                    inflight[hw] = (pool.submit(send_source, hw, raw), digest, now)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    if due.get(hw, 0) > now:
+                        continue
+                    failures[hw] = failures.get(hw, 0) + 1
+                    delay = min(60, 2 ** min(failures[hw], 6))
+                    due[hw] = now + delay
+                    update_status(states, hw, f"未同步，{delay} 秒后重试  {exc}", True)
+                    print(hw, "未同步", exc, file=sys.stderr, flush=True)
+            time.sleep(0.5)
+
+
 def upload(hw, path, raw, backend):
+    if backend == "mograde":
+        return send_source(hw, raw)
     if backend == "rclone":
         cli = shutil.which("rclone") or str(ROOT / ".tools/rclone")
         dest = "gdrive:" + DEST + "/" + path.name
@@ -143,15 +240,16 @@ def save(hw, raw):
     return target
 
 
-def update_status(states, hw, message):
+def update_status(states, hw, message, mograde=False):
     states[hw] = f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {message}"
-    lines = ["CMU10714 · 最近一次同步记录（本机 → Google Drive）", ""]
+    destination = "MoGrade" if mograde else "Google Drive"
+    lines = [f"CMU10714 · 最近一次同步记录（本机 → {destination}）", ""]
     lines.extend(f"{key.upper()}  {value}" for key, value in states.items())
-    lines.extend(["", "请在 Colab 重跑「载入代码」，核对 12 位版本号。", "关闭监听后，这份记录会保留。"])
+    lines.extend(["", "请在 Colab 中核对 12 位版本号。", "关闭监听后，这份记录会保留。"])
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=ROOT, delete=False) as tmp:
             tmp.write("\n".join(lines) + "\n")
-        os.replace(tmp.name, ROOT / "同步状态.txt")
+        os.replace(tmp.name, ROOT / ("MoGrade同步状态.txt" if mograde else "同步状态.txt"))
     except OSError:
         print("无法写入同步状态文件，请查看终端日志。", file=sys.stderr, flush=True)
 
@@ -162,11 +260,19 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--watch", action="store_true", help="持续同步，按 Ctrl+C 停止")
     mode.add_argument("--push", action="store_true", help="上传一次并回读校验")
-    parser.add_argument("--backend", choices=["ubuntu", "rclone"], default="ubuntu")
+    parser.add_argument("--backend", choices=["ubuntu", "rclone", "mograde"], default="ubuntu")
+    mode.add_argument("--bind", action="store_true", help="保存 MoGrade 上传专用密钥")
     args = parser.parse_args()
+    if args.bind:
+        try:
+            return bind()
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     names = [h for h in COURSES if (ROOT / h).is_dir()] if args.hw == "all" else [args.hw]
     if not names:
         parser.error("请先解压至少一份作业。")
+    if args.watch and args.backend == "mograde":
+        return watch_sources(names)
     last = {}
     retry = {}
     states = dict.fromkeys(names, "等待首次检查")
@@ -190,7 +296,8 @@ def main():
                     upload(hw, path, raw, args.backend)
                     if args.watch:
                         update_status(states, hw, f"已校验    {version}")
-                    print(f"已校验 Drive/{DEST}/{path.name} · 版本 {version}", flush=True)
+                    location = "MoGrade" if args.backend == "mograde" else f"Drive/{DEST}/{path.name}"
+                    print(f"已校验 {location} · 版本 {version}", flush=True)
                 print(f"Colab  {COLAB}/{hw}/{hw}-local.ipynb\n成绩  {GRADE}?hw={hw}", flush=True)
                 last[hw] = raw
             except (ValueError, OSError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:

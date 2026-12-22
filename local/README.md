@@ -10,7 +10,28 @@
 | HW3 | `hw3/python/needle/backend_ndarray/ndarray.py` 和 `hw3/src/` | [Colab](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw3/hw3-local.ipynb) | [MoGrade](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw3) |
 | HW4 | `hw4/python/needle/`、`hw4/src/` 和 `hw4/apps/`，先迁移之前的实现 | [Colab](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw4/hw4-local.ipynb) | [MoGrade](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw4) |
 
-## 同步到个人 Google Drive
+## 用 MoGrade 同步
+
+已经绑定并启用后台同步的电脑可直接做题。新设备用 GitHub 登录 [MoGrade](https://mograde-hw0.mograde-hw0.workers.dev/)，展开「代码同步」，生成设备密钥。在终端中执行以下命令，按提示粘贴设备密钥。需要 Python 3 和 requests。
+
+```bash
+cd ~/Desktop/CSer/Lectures/CMU10714
+python3 sync.py --bind
+python3 sync.py all --backend mograde --watch
+```
+
+首次会上传已解压的 HW0–HW4，之后自动合并连续保存，网络异常会重试。可将 `all` 换成 `hw0` 等单份作业。按 Ctrl+C 停止，单次上传用 `--push` 替换 `--watch`。只上传 [清单](sources.json) 内的源码，请勿在这些文件中写入密钥。设备密钥只负责上传，有效期 180 天，保存在本机 `~/.config/cser/cmu10714-upload`。重新绑定会使旧设备密钥失效。
+
+每份源码 ZIP 上限 256 KiB，保留最近 10 个版本。「代码同步」可以下载历史源码或选择让 Colab 读取的版本。下一次上传不同内容会恢复跟随最新版本。选择版本不会写回本机或 Drive。
+
+## 运行与查分
+
+1. 保存后等 `MoGrade同步状态.txt` 显示「已校验」。从上表打开本地同步版，运行「环境准备」和「载入代码」，默认选择「MoGrade 云端同步」。无需挂载 Drive。
+2. 在同一 GitHub 账号下[获取 Colab 密钥](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw0#key)，勾选允许读取源码，粘贴到隐藏输入框。旧版仅评分密钥需重新生成。有效期 24 小时，重置后旧密钥失效。请只在可信运行时使用，切勿将密钥写进笔记本。
+3. 先运行测试，核对 12 位版本号，再运行提交单元。测试、提交和加测前都会自动拉取选定版本。拉取失败会停止。原题和加测分别记录，均为独立自测。更换 Google 账号后重新准备和载入即可。
+4. HW0–HW2 主要用 CPU。HW3 的 CUDA 部分需要 GPU，HW4 要先按题面迁入前序实现（含 C++ 后端）并下载数据集。按题面编译，新版本缺少 CPU 扩展时测试会尝试编译。切换运行时后重新准备和载入。模型等输出请另存。
+
+## 可选的独立 Google Drive 备份
 
 Ubuntu 用户按 Alt + F2，输入 `gnome-control-center online-accounts`，回车。选 Google，登录与 Colab 相同的账号，启用「文件」。打开文件管理器，在左侧进入该账号的「我的云端硬盘」。若有多个账号，请只挂载需要同步的那一个。详见 [Ubuntu 在线账户说明](https://help.ubuntu.com/stable/ubuntu-help/accounts-add.html.en)。
 
@@ -25,15 +46,9 @@ cd ~/Desktop/CSer/Lectures/CMU10714
 
 只把 [sources.json](sources.json) 列出的课程源文件写入「我的云端硬盘」下的 `CSer/Lectures/CMU10714/hw0.zip`，同一作业更新同名文件。不上传数据、模型、测试、编译产物和额外文件，不会动原来的 `10714/hw0`。不要在同步文件写入密钥。以本机为准，保留重要版本请单独备份。
 
-## 运行与查分
+在「载入代码」中选「读取自动同步」可使用 Drive 备份。Drive 和手动上传模式均需在修改后重跑「载入代码」，提交前运行笔记本的连接单元。
 
-1. 点击上表 Colab 链接。HW0–HW2 主要用 CPU。HW3 第 6–9 部分使用 GPU，HW4 视题目选择。切换运行时后要重新准备和编译。
-2. 运行「环境准备」和「载入代码」，默认选择「读取自动同步」。核对版本号与本机一致。运行时磁盘是临时的，模型等输出请另行保存。
-3. 用 GitHub 登录 MoGrade，生成密钥并粘贴到笔记本连接单元的隐藏输入框。HW0 在第 1 题连接，其他作业在开头连接。不要把密钥写到代码里。
-4. 按题面运行编译、测试和提交单元。HW3、HW4 切换版本后要重新运行 `!make`。提交后立即显示检查点结果，网页记录历史和每项最佳成绩。原题和加测分别记录，均为独立自测。
-5. 每次修改后，等终端确认同步，重跑「载入代码」再提交。测试和提交各自启动新进程。已在当前会话导入旧模块的训练单元可能使用缓存，重启会话并重新准备、载入、连接和编译后再训练。
-
-## Drive 不可用时
+## 手动上传
 
 执行 `python3 sync.py hw0` 只在本地生成 `upload/hw0.zip`。在「载入代码」中选「只从电脑上传」，选择这个小 ZIP。请勿选择网站下载的整个起始包。也可用「电脑上传并备份」写入独立的 `10714-manual/hw0.zip`，下次选「读取上次备份」。
 

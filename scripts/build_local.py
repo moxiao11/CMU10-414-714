@@ -1,6 +1,7 @@
 """从 MoGrade 自测版生成本地同步版。可选生成独立作业包，仅导出固定的上游 Git 对象。"""
 import argparse
 import json
+from textwrap import indent
 from pathlib import Path
 import subprocess
 import tempfile
@@ -24,6 +25,28 @@ importlib.invalidate_caches()
 """
 
 
+NEEDLE_IMPORT_SETUP = """import importlib
+paths = [str(work / name) for name in ("python", "apps")]
+sys.path[:] = paths + [p for p in sys.path if not p.startswith(str(root) + "/")]
+for module_name in list(sys.modules):
+    if module_name.split(".")[0] in ("needle", "models", "simple_ml"):
+        sys.modules.pop(module_name, None)
+importlib.invalidate_caches()
+"""
+
+
+def synced_cell(hw, text):
+    if 'mograde.login(' in text:
+        return ('if source_mode == "MoGrade 云端同步" and os.getenv("MOGRADE_TOKEN"):\n'
+                '    print("已连接 MoGrade，无需再次输入密钥。")\nelse:\n' + indent(text, '    '))
+    run = any(marker in text for marker in ('pytest', 'mograde submit', 'mograde extra', 'import needle', 'from simple_ml', 'import simple_ml'))
+    if run or any(marker in text for marker in ("!make", "make clean", "make_archive.py")):
+        build = run and (hw in ('hw3', 'hw4') or hw == 'hw0' and ('cpp' in text or 'C++' in text))
+        flag = ", build=True" if build and "!make" not in text else ""
+        return f'_mg_refresh("{hw}"{flag})\n' + text
+    return text
+
+
 def notebook(hw, spec):
     doc = json.loads((ROOT / hw / f"{hw}-mograde.ipynb").read_text(encoding="utf-8"))
     cells = doc["cells"]
@@ -39,7 +62,7 @@ def notebook(hw, spec):
     rest = rest.replace("按题面编辑云端硬盘中的源文件", "在本机编辑源文件").replace(
         "按原课要求编辑云端硬盘中的源文件", "按原课要求在本机编辑源文件")
     rest = rest.replace("先运行环境准备和连接单元", "先运行环境准备、载入代码和连接单元").replace(
-        "保存后运行对应的测试和提交单元", "同步后重新载入代码，再运行对应的测试和提交单元")
+        "保存后运行对应的测试和提交单元", "同步完成后运行对应的测试和提交单元")
     if hw == "hw0":
         rest = rest.replace("（自动）下载到 Google 云端硬盘的", "桌面作业目录的")
         rest = rest.replace("这会将你的 Google 云端硬盘文件夹加载到 Colab 笔记本环境中，创建一个 `/10714/hw0` 目录，并将 HW0 的公开仓库克隆到这个目录中。",
@@ -59,16 +82,18 @@ def notebook(hw, spec):
 
 [下载作业包和同步指南](https://moxiao11.github.io/courses/dlsys-{hw}/) · [查看原题成绩]({SITE}?hw={hw}) · [查看加测]({SITE}?hw={hw}&track=extra)
 
-如已启用后台同步，可直接编辑作业。手动启动同步时，在电脑的 `{PREFIX}` 下运行 `/usr/bin/python3 sync.py {hw} --watch`。确认同步成功后，先运行「环境准备」，再运行「载入代码」。默认从云端硬盘的 `{PREFIX}{hw}.zip` 读取。Drive 不可用时可选择「只从电脑上传」，上传本机的 `upload/{hw}.zip`。
+在电脑的 `{PREFIX}{hw}/` 编辑作业，等 `MoGrade同步状态.txt` 显示「已校验」。首次运行「环境准备」和「载入代码」，默认使用 **MoGrade 云端同步**。用 GitHub 登录[获取密钥]({SITE}?hw={hw}#key)，允许读取源码，将 **Colab 密钥**粘贴到隐藏输入框。更换 Google 账号也可使用同一 MoGrade 账号。
 
-**每次修改后重新运行「载入代码」，核对版本号后再提交。** 代码运行在临时磁盘。编译和训练按题面执行，重要输出请另存。测试和提交命令各自开启新进程。若之前已在当前内核导入旧版模块，请先重启会话再运行训练。请只运行你信任的代码。
+**测试、提交和加测前会自动拉取所选版本**。先运行测试，核对 12 位版本号，再手动提交。若运行中修改了本机文件，请等待同步后重新测试。模型等重要输出请另存。切换运行时要重新准备和载入。只运行你信任的代码。
+
+备用方式：选择「读取自动同步」从 Drive 的 `{PREFIX}{hw}.zip` 读取，或「只从电脑上传」选择 `upload/{hw}.zip`。这两种方式每次改动后需重跑「载入代码」，按题面运行连接单元后提交。
 {rest}""")
     install = "\n".join(s for s in src(3 if hw == "hw0" else 1).splitlines() if s.startswith("%pip"))
     assert len(install.splitlines()) == 2
     update(1, "# @title 环境准备 · 每个运行时执行一次\n" + install)
     code = (ROOT / "scripts/load_local.py.in").read_text(encoding="utf-8").strip()
     code = code.replace("@HW@", hw).replace("@SHA@", spec["commit"]).replace("@FILES@", "\n".join(spec["files"]))
-    code = code.replace("@IMPORT_SETUP@\n", HW0_IMPORT_SETUP if hw == "hw0" else "")
+    code = code.replace("            @IMPORT_SETUP@\n", indent(HW0_IMPORT_SETUP if hw == "hw0" else NEEDLE_IMPORT_SETUP, " " * 12))
     compile(code, hw, "exec")
     if hw == "hw0":
         update(2, "重连运行时后请重新运行环境准备、载入代码和[连接单元](#scrollTo=hw0-login)。")
@@ -80,8 +105,19 @@ def notebook(hw, spec):
         if doc["nbformat_minor"] >= 5:
             cell["id"] = anchor
         cells.insert(2, cell)
+    login_note = 10 if hw == "hw0" else 3
+    heading, instructions = src(login_note).split("\n", 1)
+    assert "连接 MoGrade" in heading
+    instructions = instructions.replace("重新运行准备和连接单元", "重新运行环境准备和载入代码")
+    update(login_note, heading + "\n\n**已用 MoGrade 云端同步载入代码时，直接继续即可，不要重复生成密钥。**"
+           " 下列连接步骤供 Drive 和手动上传模式使用。\n" + instructions)
     for i in ([1, 3] if hw == "hw0" else [1, 2]):
         cells[i].update(outputs=[], execution_count=None)
+    for i, cell in enumerate(cells):
+        if i > (3 if hw == "hw0" else 2) and cell["cell_type"] == "code":
+            text = synced_cell(hw, src(i))
+            if text != src(i):
+                cell.update(source=text.splitlines(keepends=True), outputs=[], execution_count=None)
     doc["metadata"].setdefault("colab", {})["name"] = f"{hw.upper()} · MoGrade 本地同步版"
     path = ROOT / hw / f"{hw}-local.ipynb"
     path.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

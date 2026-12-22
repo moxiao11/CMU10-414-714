@@ -15,7 +15,8 @@ def check_hw0_imports(loader):
     from tempfile import TemporaryDirectory
     from unittest.mock import patch
 
-    assert HW0_IMPORT_SETUP in loader
+    from textwrap import indent
+    assert indent(HW0_IMPORT_SETUP, " " * 12) in loader
     with TemporaryDirectory() as temp, patch.object(sys, "path", list(sys.path)), patch.dict(sys.modules):
         root = Path(temp)
         for tag in ("first", "second", "first"):
@@ -29,6 +30,61 @@ def check_hw0_imports(loader):
 
 
 
+def check_refresh(loader, hw, spec):
+    """断网、权限过期或哈希不符时，不能留在上一份作业的目录中。"""
+    from contextlib import chdir, redirect_stdout
+    import hashlib
+    import os
+    import sys
+    from tempfile import TemporaryDirectory
+    from unittest.mock import Mock, patch
+    from io import StringIO
+
+    server = "https://mograde-hw0.mograde-hw0.workers.dev"
+    req = Mock(RequestException=OSError)
+    client = Mock()
+    response = req.get.return_value
+
+    def version(text):
+        buf = BytesIO()
+        with ZipFile(buf, "w") as z:
+            for name in spec["files"]:
+                z.writestr(name, text)
+        response.content = buf.getvalue()
+        sha = hashlib.sha256(response.content).hexdigest()
+        response.headers = {"X-Source-SHA256": sha}
+        response.status_code = 200
+        return sha[:12]
+
+    with TemporaryDirectory() as tmp, chdir(tmp), redirect_stdout(StringIO()), \
+            patch.dict(os.environ, MOGRADE_SERVER=server, MOGRADE_TOKEN="test"), \
+            patch.object(sys, "path", list(sys.path)), \
+            patch.dict(sys.modules, requests=req, mograde=client):
+        base = Path(tmp) / "10714-run" / hw / "starter"
+        for name in spec["files"]:
+            (base / name).parent.mkdir(parents=True, exist_ok=True)
+        original = version("first")
+        context = {}
+        exec(loader.replace("/content", tmp), context)
+        refresh = context["_mg_refresh"]
+        assert context["tag"] == original
+        second = version("second")
+        refresh(hw)
+        assert context["tag"] == second and Path.cwd().name == second
+        assert all(Path(name).read_text() == "second" for name in spec["files"])
+        assert not req.get.call_args.kwargs["allow_redirects"]
+        for status in (200, 404, 429, 401):
+            response.status_code = status
+            response.headers = {}
+            try:
+                refresh(hw)
+            except (RuntimeError, ValueError):
+                assert Path.cwd() == Path(tmp)
+            else:
+                raise AssertionError("载入失败后不应继续运行旧版")
+        client.logout.assert_called_once()
+
+
 def check(hw, spec, repo, downloads):
     doc = (ROOT / hw / f"{hw}-local.ipynb").read_bytes()
     original = (ROOT / hw / f"{hw}-mograde.ipynb").read_bytes()
@@ -37,8 +93,18 @@ def check(hw, spec, repo, downloads):
         return ["".join(c["source"]) for c in json.loads(data)["cells"] if c["cell_type"] == "code"]
 
     new = code(doc)
-    assert new[2:] == code(original)[2 if hw == "hw0" else 1:], "测试或提交单元被修改"
+    baseline = code(original)[2 if hw == "hw0" else 1:]
+    assert len(new[2:]) == len(baseline)
+    for modified, old in zip(new[2:], baseline):
+        if "mograde.login(" in old:
+            from textwrap import indent
+            assert modified.endswith("else:\n" + indent(old, "    "))
+            continue
+        if any(x in old for x in ("pytest", "mograde submit", "mograde extra", "import needle", "from simple_ml", "!make")):
+            assert modified.startswith(f'_mg_refresh("{hw}"')
+        assert modified in (old, f'_mg_refresh("{hw}")\n' + old, f'_mg_refresh("{hw}", build=True)\n' + old), "原题命令被修改"
     compile(new[1], hw, "exec")
+    check_refresh(new[1], hw, spec)
     assert spec["commit"] in new[1] and PREFIX.rstrip("/") in new[1]
     if hw == "hw0":
         check_hw0_imports(new[1])

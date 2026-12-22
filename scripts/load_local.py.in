@@ -1,6 +1,5 @@
-# @title 载入代码 · 每次同步后再运行这一格
-source_mode = "读取自动同步" # @param ["读取自动同步", "电脑上传并备份", "读取上次备份", "只从电脑上传"]
-from google.colab import drive, files
+# @title 载入代码 · 首次运行 · MoGrade 在测试和提交前自动更新
+source_mode = "MoGrade 云端同步" # @param ["MoGrade 云端同步", "读取自动同步", "电脑上传并备份", "读取上次备份", "只从电脑上传"]
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib, io, os, shutil, subprocess, sys, zipfile
@@ -14,6 +13,31 @@ root = Path("/content/10714-run") / hw
 root.mkdir(parents=True, exist_ok=True)
 
 def read_source():
+    if source_mode == "MoGrade 云端同步":
+        import mograde, requests
+        server = "https://mograde-hw0.mograde-hw0.workers.dev"
+        if not os.getenv("MOGRADE_TOKEN"):
+            mograde.login(server, hw=hw)
+        if os.getenv("MOGRADE_SERVER") != server or not os.getenv("MOGRADE_TOKEN"):
+            raise RuntimeError("未连接 MoGrade，请重新运行载入代码。")
+        try:
+            response = requests.get(server + "/api/source/" + hw,
+                                    headers={"Authorization": "Bearer " + os.environ["MOGRADE_TOKEN"]},
+                                    timeout=(6, 18), allow_redirects=False)
+        except requests.RequestException:
+            raise RuntimeError("无法连接 MoGrade。已停止，请检查网络后重试。") from None
+        if response.status_code == 401:
+            mograde.logout()
+            raise RuntimeError("请用 GitHub 登录 MoGrade，勾选读取源码，重新生成 Colab 密钥后重试。")
+        if response.status_code == 404:
+            raise RuntimeError("此账号下还没有这份作业，请检查桌面同步状态和 GitHub 账号。")
+        if response.status_code != 200:
+            raise RuntimeError(f"拉取源码失败（HTTP {response.status_code}），请稍后重试。")
+        data = response.content
+        if len(data) > 256 * 1024 or hashlib.sha256(data).hexdigest() != response.headers.get("X-Source-SHA256"):
+            raise ValueError("MoGrade 源码包校验失败，请重新同步。")
+        return data
+    from google.colab import drive, files
     auto = source_mode == "读取自动同步"
     folder = "CSer/Lectures/CMU10714" if auto else "10714-manual"
     cloud = Path("/content/drive/MyDrive") / folder / (hw + ".zip")
@@ -32,50 +56,67 @@ def read_source():
         raise ValueError("请只选择 upload/" + hw + ".zip")
     return next(iter(selected.values()))
 
-raw = read_source()
-tag = hashlib.sha256(raw).hexdigest()[:12]
-with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
-    if len(bundle.namelist()) != len(allowed) or set(bundle.namelist()) != allowed:
-        raise ValueError("文件清单与本次作业不符，请重新打包。")
-    if any(x.file_size > 4_000_000 for x in bundle.infolist()):
-        raise ValueError("源码文件过大，请检查打包内容。")
-    changes = {name: bundle.read(name) for name in allowed}
+def _stage(raw):
+    tag = hashlib.sha256(raw).hexdigest()[:12]
+    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+        if len(bundle.namelist()) != len(allowed) or set(bundle.namelist()) != allowed:
+            raise ValueError("文件清单与本次作业不符，请重新打包。")
+        if any(x.file_size > 4_000_000 for x in bundle.infolist()):
+            raise ValueError("源码文件过大，请检查打包内容。")
+        changes = {name: bundle.read(name) for name in allowed}
 
-if source_mode == "电脑上传并备份":
-    drive.mount("/content/drive")
-    backup = Path("/content/drive/MyDrive/10714-manual") / (hw + ".zip")
-    backup.parent.mkdir(parents=True, exist_ok=True)
-    backup.write_bytes(raw)
-    if backup.read_bytes() != raw:
-        raise IOError("备份校验失败，请检查 Drive 或改选「只从电脑上传」。")
-    print("已写入", backup)
+    if source_mode == "电脑上传并备份":
+        from google.colab import drive
+        drive.mount("/content/drive")
+        backup = Path("/content/drive/MyDrive/10714-manual") / (hw + ".zip")
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        backup.write_bytes(raw)
+        if backup.read_bytes() != raw:
+            raise IOError("备份校验失败，请检查 Drive 或改选「只从电脑上传」。")
+        print("已写入", backup)
 
-# 原版测试和数据来自该课的固定提交，只在新运行时下载一次。
-base = root / "starter"
-if not base.exists():
-    with TemporaryDirectory(dir=root) as folder:
-        repo = Path(folder) / "course"
-        subprocess.run(["git", "clone", "--quiet", "--no-checkout",
-                        "https://github.com/dlsyscourse/" + hw + ".git", str(repo)], check=True)
-        subprocess.run(["git", "checkout", "--quiet", "--detach", revision], cwd=repo, check=True)
-        repo.rename(base)
-work = root / tag
-if not work.exists():
-    with TemporaryDirectory(dir=root) as folder:
-        target = Path(folder) / "work"
-        shutil.copytree(base, target, ignore=shutil.ignore_patterns(".git"))
-        for name, data in changes.items():
-            (target / name).write_bytes(data)
-        if hw == "hw4":
-            (root / "datasets").mkdir(exist_ok=True)
-            (target / "data").symlink_to(root / "datasets", target_is_directory=True)
-        target.rename(work)
-if any((work / name).read_bytes() != data for name, data in changes.items()):
-    raise RuntimeError("运行时副本被改动，请保留修改并在新运行时重新载入。")
-os.chdir(work)
-@IMPORT_SETUP@
-print(hw.upper(), "版本", tag, "（与本机的同步状态.txt 或终端核对）", work)
-if hw in ("hw3", "hw4"):
-    print("新版代码请先按题面运行 !make，CUDA 题需要 GPU 运行时。")
-if any(name in sys.modules for name in ("needle", "simple_ml", "models")):
-    print("训练单元可能仍引用旧模块。切换版本后请重启会话并重新载入。命令行测试会启动新进程。")
+    # 原版测试和数据来自该课的固定提交，只在新运行时下载一次。
+    base = root / "starter"
+    if not base.exists():
+        with TemporaryDirectory(dir=root) as folder:
+            repo = Path(folder) / "course"
+            subprocess.run(["git", "clone", "--quiet", "--no-checkout",
+                            "https://github.com/dlsyscourse/" + hw + ".git", str(repo)], check=True)
+            subprocess.run(["git", "checkout", "--quiet", "--detach", revision], cwd=repo, check=True)
+            repo.rename(base)
+    work = root / tag
+    if not work.exists():
+        with TemporaryDirectory(dir=root) as folder:
+            target = Path(folder) / "work"
+            shutil.copytree(base, target, ignore=shutil.ignore_patterns(".git"))
+            for name, data in changes.items():
+                (target / name).write_bytes(data)
+            if hw == "hw4":
+                (root / "datasets").mkdir(exist_ok=True)
+                (target / "data").symlink_to(root / "datasets", target_is_directory=True)
+            target.rename(work)
+    if any((work / name).read_bytes() != data for name, data in changes.items()):
+        raise RuntimeError("运行时副本被改动，请保留修改并在新运行时重新载入。")
+    return work, tag
+
+work = tag = None
+
+def _mg_refresh(assignment, build=False):
+    global work, tag
+    os.chdir("/content")
+    if assignment != hw:
+        raise RuntimeError("作业不匹配，请重新运行本作业的载入代码。")
+    if source_mode == "MoGrade 云端同步" or work is None:
+        target, version = _stage(read_source())
+        if target != work:
+            work, tag = target, version
+            @IMPORT_SETUP@
+    os.chdir(work)
+    print(hw.upper(), source_mode, "版本", tag, "· 请与本机同步状态核对", work)
+    if build:
+        if hw == "hw0" and not (work / "src/simple_ml_ext.so").is_file():
+            subprocess.run(["make"], check=True)
+        if hw in ("hw3", "hw4") and not any((work / "python/needle/backend_ndarray").glob("ndarray_backend_cpu*.so")):
+            subprocess.run(["make"], check=True)
+
+_mg_refresh("@HW@")

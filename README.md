@@ -4,7 +4,7 @@
 
 ## 本地写代码，Colab 运行
 
-从博客下载 [HW0](https://moxiao11.github.io/courses/dlsys-hw0/) · [HW1](https://moxiao11.github.io/courses/dlsys-hw1/) · [HW2](https://moxiao11.github.io/courses/dlsys-hw2/) · [HW3](https://moxiao11.github.io/courses/dlsys-hw3/) · [HW4](https://moxiao11.github.io/courses/dlsys-hw4/) 的本地作业包。解压到桌面，用本机编辑器完成作业。[同步指南和配套 Colab](local/README.md) 包含 Google Drive 设置、按版本载入和 MoGrade 查分入口。原来的云端编辑版与直译版仍可使用。
+从博客下载 [HW0](https://moxiao11.github.io/courses/dlsys-hw0/) · [HW1](https://moxiao11.github.io/courses/dlsys-hw1/) · [HW2](https://moxiao11.github.io/courses/dlsys-hw2/) · [HW3](https://moxiao11.github.io/courses/dlsys-hw3/) · [HW4](https://moxiao11.github.io/courses/dlsys-hw4/) 的本地作业包。解压到桌面，用本机编辑器完成作业。[同步指南和配套 Colab](local/README.md) 默认从 MoGrade 个人空间自动拉取代码。可选 Google Drive 备份或手动上传。原来的云端编辑版与直译版仍可使用。
 
 维护时先生成自测版，再运行 `python3 scripts/build_local.py` 更新本地同步版。加上 `--output /path/to/downloads` 可生成五份完整作业包及 HW0–HW2 不带 MNIST 的轻量包，起始文件仅取自固定版本的官方 Git 仓库。若已有五份上游仓库，使用 `--repos /path/to/repos` 指定它们的父目录。
 
@@ -29,7 +29,7 @@ HW0–HW4 每份作业另有 3 组自编小样本测试，每组 3 个检查点�
 
 在 Colab 打开自测版，保存副本，运行环境准备和连接单元。已有的 `10714/hwN` 目录会继续使用。各作业共用同一个 MoGrade 密钥，24 小时内无需重置。将密钥粘贴到隐藏输入框即可，切勿写入代码。密钥保留在当前运行时的环境变量里，请只运行可信代码。
 
-每个原题提交单元会在 Colab 重新运行该项的课程公开测试。一个测试函数对应一个检查点，必测用例全部通过才计入。仅同步测试计数，不上传源码、模型或数据。页面记录各项单次最佳成绩。自测结果与课程私有评分独立，不向 CMU 提交。
+每个原题提交单元会在 Colab 重新运行该项的课程公开测试。一个测试函数对应一个检查点，必测用例全部通过才计入。评分接口仅同步测试计数。另行绑定电脑后，源码会上传到 MoGrade 个人空间。页面记录各项单次最佳成绩。自测结果与课程私有评分独立，不向 CMU 提交。
 
 - HW2 请先迁移 HW1 的实现。两种图像变换在同一单元中分别提交。
 - HW3 前五项使用 CPU，后四项切换到 GPU。重新准备环境、连接和编译后再测。全部跳过的 CUDA 项不会记为通过。
@@ -50,7 +50,7 @@ HW0–HW4 每份作业另有 3 组自编小样本测试，每组 3 个检查点�
 3. 在第 1 题从 [MoGrade 获取密钥](https://mograde-hw0.mograde-hw0.workers.dev/#key)，运行 `mograde.login()`，在隐藏输入框中输入一次。不要把密钥写进代码或分享给他人。
 4. 逐题运行提交单元，直接查看各检查点的结果。最后一个单元可查询六题成绩，也可以打开[成绩页](https://mograde-hw0.mograde-hw0.workers.dev/)查看历史。
 
-密钥有效期为 24 小时。重连运行时后重新运行准备和连接单元。访客成绩关联浏览器 Cookie，有效期 30 天。MoGrade 只接收计算结果，不向 CMU 提交作业。
+密钥有效期为 24 小时。重连运行时后重新运行准备和连接单元。访客成绩关联浏览器 Cookie，有效期 30 天。MoGrade 评分接口只接收计算结果，不向 CMU 提交作业。
 
 ### 维护两个版本
 
