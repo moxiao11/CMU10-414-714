@@ -3,9 +3,10 @@ import json
 from pathlib import Path
 import re
 
+from extra import CLIENT, append_extra
+
 HW0 = Path(__file__).resolve().parents[1] / "hw0"
 SITE = "https://mograde-hw0.mograde-hw0.workers.dev/"
-CLIENT = "93a7d3b290af7897dd140bdd32dfaef69af78251"
 ORIGINAL = "64862053e2d82ca465307a76b25ef0bd30dd08fb"
 MUGRADE = "717e300a5c2ddc0c729746946f8dc9f0d1c0ecea"
 doc = json.loads((HW0 / "hw0-zh.ipynb").read_text(encoding="utf-8"))
@@ -41,7 +42,7 @@ replace(0, source(0).replace("## 10-714：作业 0", f"""## 10-714：作业 0 ·
 
 > [MoGrade 成绩页]({SITE}) · [中文直译版](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/hw0/hw0-zh.ipynb)
 >
-> 本版用于独立自测，保留原题、公式、测试和训练代码，调整环境准备及评分流程。请先保存副本，再按原课要求编辑云端硬盘中的源文件。第 1 题测试后连接一次 MoGrade，之后逐题运行提交单元。只上传计算结果，不向 CMU 提交。
+> [可选加测](#scrollTo=hw0-extra) 单独计分。本版用于独立自测，保留原题、公式、测试和训练代码，调整环境准备及评分流程。请先保存副本，再按原课要求编辑云端硬盘中的源文件。第 1 题测试后连接一次 MoGrade，之后逐题运行提交单元。只上传计算结果，不向 CMU 提交。
 >
 > 笔记本中预先显示的测试和训练输出来自原课，仅供参考。"""))
 replace(1, f"""
@@ -92,7 +93,8 @@ for i in (15, 36):
     replace(i, source(i).replace("提交给 mugrade", "提交给 MoGrade").replace("将你的代码", "将你的计算结果"))
 
 cells.insert(11, extra("code", "hw0-login", "import mograde\nmograde.login()"))
-cells.append(extra("markdown", "hw0-summary", f"""### 查看 HW0 成绩
+append_extra(doc, "hw0", SITE)
+cells.append(extra("markdown", "hw0-summary", f"""### 查看 HW0 原题成绩
 
 下方单元只查询已提交的最佳成绩，不会重新提交。也可以在 [MoGrade]({SITE}) 查看最近的提交记录。使用完毕可运行 `mograde.logout()` 清除当前运行时的连接。"""))
 cells.append(extra("code", "hw0-status", "!python3 -m mograde status hw0"))

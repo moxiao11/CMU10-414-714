@@ -3,9 +3,10 @@ import json
 from pathlib import Path
 import re
 
+from extra import CLIENT, append_extra
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://mograde-hw0.mograde-hw0.workers.dev/"
-CLIENT = "af87487f51bcb9b1150237e5deef134c295ec3d5"
 MUGRADE = "717e300a5c2ddc0c729746946f8dc9f0d1c0ecea"
 REVISIONS = {
     "hw1": "aef53fc0a64652fb280a392d9194ee70d14d093a",
@@ -65,9 +66,9 @@ def build(hw):
 
 > [MoGrade 成绩页]({url}) · [中文直译版](https://colab.research.google.com/github/moxiao11/CMU10-414-714/blob/main/{hw}/{hw}-zh.ipynb)
 >
-> 保存副本后，先运行环境准备和连接单元。按题面编辑云端硬盘中的源文件，保存后运行对应的测试和提交单元。
+> [可选加测](#scrollTo={hw}-extra) 单独计分。保存副本后，先运行环境准备和连接单元。按题面编辑云端硬盘中的源文件，保存后运行对应的测试和提交单元。
 >
-> 本版沿用原课的 {count} 个提交项。提交时在 Colab 重跑课程公开测试，每个测试函数计一个检查点，只同步测试计数。原题分值供对照，不代表 CMU 官方成绩，也不会向 CMU 提交。
+> 本版沿用原课的 {count} 个提交项。原题提交时在 Colab 重跑课程公开测试，每个测试函数计一个检查点，只同步测试计数。原题分值供对照，不代表 CMU 官方成绩，也不会向 CMU 提交。
 {rest}""")
     packages = ' pybind11 "cmake>=3.27,<4"' if hw in ("hw3", "hw4") else ""
     replace(1, f"""
@@ -109,7 +110,8 @@ print('当前作业目录', work)
         extra("markdown", "connect", instructions),
         extra("code", "login", f'import mograde\nmograde.login(hw="{hw}")'),
     ]
-    cells.append(extra("markdown", "scores", f"### 查询自测成绩\n\n[查看提交记录]({url})。以下汇总显示各项单次最佳成绩。"))
+    append_extra(doc, hw, SITE)
+    cells.append(extra("markdown", "scores", f"### 查询原题自测成绩\n\n[查看提交记录]({url})。以下汇总显示各项单次最佳成绩。"))
     cells.append(extra("code", "status", f"!python3 -m mograde status {hw}"))
     assert len(set(c["metadata"]["id"] for c in cells)) == len(cells)
     result = json.dumps(doc, ensure_ascii=False, indent=1) + "\n"

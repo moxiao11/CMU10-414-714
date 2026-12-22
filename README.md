@@ -2,6 +2,14 @@
 
 [CMU Deep Learning Systems](https://dlsyscourse.org/assignments/) 的非官方中文翻译。
 
+## MoGrade 加测（可选）
+
+HW0–HW4 每份作业另有 3 组自编小样本测试，每组 3 个检查点。使用同一个账号和密钥，原题与加测分别记录最佳成绩和历史。新版自测笔记本末尾可以按组运行，或在成绩页选择「加测」查看每一项。无需 GPU，HW3 和 HW4 需先编译 CPU 后端。
+
+[HW0 加测](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw0&track=extra) · [HW1 加测](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw1&track=extra) · [HW2 加测](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw2&track=extra) · [HW3 加测](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw3&track=extra) · [HW4 加测](https://mograde-hw0.mograde-hw0.workers.dev/?hw=hw4&track=extra)
+
+已保存旧版副本时，请从本页重新打开最新版自测笔记本，保存副本并运行准备和连接单元。云端硬盘中已有的源文件会继续使用。
+
 ## HW1–HW4
 
 | 作业 | MoGrade 自测版 | 中文直译版 | 自测进度 | 课程原版 |
@@ -13,7 +21,7 @@
 
 在 Colab 打开自测版，保存副本，运行环境准备和连接单元。已有的 `10714/hwN` 目录会继续使用。各作业共用同一个 MoGrade 密钥，24 小时内无需重置。将密钥粘贴到隐藏输入框即可，切勿写入代码。密钥保留在当前运行时的环境变量里，请只运行可信代码。
 
-每个提交单元会在 Colab 重新运行该项的课程公开测试。一个测试函数对应一个检查点，必测用例全部通过才计入。仅同步测试计数，不上传源码、模型或数据。页面记录各项单次最佳成绩。自测结果与课程私有评分独立，不向 CMU 提交。
+每个原题提交单元会在 Colab 重新运行该项的课程公开测试。一个测试函数对应一个检查点，必测用例全部通过才计入。仅同步测试计数，不上传源码、模型或数据。页面记录各项单次最佳成绩。自测结果与课程私有评分独立，不向 CMU 提交。
 
 - HW2 请先迁移 HW1 的实现。两种图像变换在同一单元中分别提交。
 - HW3 前五项使用 CPU，后四项切换到 GPU。重新准备环境、连接和编译后再测。全部跳过的 CUDA 项不会记为通过。
