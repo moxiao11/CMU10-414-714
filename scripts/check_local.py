@@ -36,6 +36,13 @@ def check(hw, spec, repo, downloads):
         for name, data in expected.items():
             assert archive.read(PREFIX + name) == data, name
 
+    if hw in ("hw0", "hw1", "hw2"):
+        with ZipFile(downloads / f"CMU10714-{hw}-code.zip") as archive:
+            lite = [name for name in expected if not name.startswith(hw + "/data/")]
+            assert sorted(archive.namelist()) == sorted(PREFIX + name for name in lite)
+            for name in lite:
+                assert archive.read(PREFIX + name) == expected[name], name
+
     from local import sync
     from tempfile import TemporaryDirectory
     from unittest.mock import patch

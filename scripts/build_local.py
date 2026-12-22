@@ -114,4 +114,11 @@ if __name__ == "__main__":
                 repo = args.repos / key if args.repos else None
                 result = bundle(key, data, file, repo, Path(temp))
                 (args.output / result.name).write_bytes(result.read_bytes())
+                if key in ("hw0", "hw1", "hw2"):
+                    lite = args.output / f"CMU10714-{key}-code.zip"
+                    with zipfile.ZipFile(result) as src, zipfile.ZipFile(lite, "w") as dest:
+                        for entry in src.namelist():
+                            if not entry.startswith(PREFIX + key + "/data/"):
+                                dest.writestr(zipfile.ZipInfo(entry), src.read(entry),
+                                              compress_type=zipfile.ZIP_DEFLATED)
         print(file.name)
