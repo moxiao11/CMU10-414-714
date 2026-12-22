@@ -1,0 +1,80 @@
+# @title 载入代码 · 每次同步后再运行这一格
+source_mode = "读取自动同步" # @param ["读取自动同步", "电脑上传并备份", "读取上次备份", "只从电脑上传"]
+from google.colab import drive, files
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib, io, os, shutil, subprocess, sys, zipfile
+
+# 发生错误时停在 /content，避免下一格误交旧目录的版本。
+os.chdir("/content")
+hw = "@HW@"
+revision = "@SHA@"
+allowed = set("""@FILES@""".split())
+root = Path("/content/10714-run") / hw
+root.mkdir(parents=True, exist_ok=True)
+
+def read_source():
+    auto = source_mode == "读取自动同步"
+    folder = "CSer/Lectures/CMU10714" if auto else "10714-manual"
+    cloud = Path("/content/drive/MyDrive") / folder / (hw + ".zip")
+    if source_mode in ("读取上次备份", "读取自动同步"):
+        drive.mount("/content/drive")
+        if not cloud.is_file():
+            raise FileNotFoundError(f"没有找到 {cloud}。请确认同步完成并使用同一账号，或选择「只从电脑上传」后上传 upload/{hw}.zip。")
+        return cloud.read_bytes()
+    with TemporaryDirectory(dir=root) as folder:
+        os.chdir(folder)
+        try:
+            selected = files.upload()
+        finally:
+            os.chdir("/content")
+    if len(selected) != 1 or Path(next(iter(selected))).name != hw + ".zip":
+        raise ValueError("请只选择 upload/" + hw + ".zip")
+    return next(iter(selected.values()))
+
+raw = read_source()
+tag = hashlib.sha256(raw).hexdigest()[:12]
+with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+    if len(bundle.namelist()) != len(allowed) or set(bundle.namelist()) != allowed:
+        raise ValueError("文件清单与本次作业不符，请重新打包。")
+    if any(x.file_size > 4_000_000 for x in bundle.infolist()):
+        raise ValueError("源码文件过大，请检查打包内容。")
+    changes = {name: bundle.read(name) for name in allowed}
+
+if source_mode == "电脑上传并备份":
+    drive.mount("/content/drive")
+    backup = Path("/content/drive/MyDrive/10714-manual") / (hw + ".zip")
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    backup.write_bytes(raw)
+    if backup.read_bytes() != raw:
+        raise IOError("备份校验失败，请检查 Drive 或改选「只从电脑上传」。")
+    print("已写入", backup)
+
+# 原版测试和数据来自该课的固定提交，只在新运行时下载一次。
+base = root / "starter"
+if not base.exists():
+    with TemporaryDirectory(dir=root) as folder:
+        repo = Path(folder) / "course"
+        subprocess.run(["git", "clone", "--quiet", "--no-checkout",
+                        "https://github.com/dlsyscourse/" + hw + ".git", str(repo)], check=True)
+        subprocess.run(["git", "checkout", "--quiet", "--detach", revision], cwd=repo, check=True)
+        repo.rename(base)
+work = root / tag
+if not work.exists():
+    with TemporaryDirectory(dir=root) as folder:
+        target = Path(folder) / "work"
+        shutil.copytree(base, target, ignore=shutil.ignore_patterns(".git"))
+        for name, data in changes.items():
+            (target / name).write_bytes(data)
+        if hw == "hw4":
+            (root / "datasets").mkdir(exist_ok=True)
+            (target / "data").symlink_to(root / "datasets", target_is_directory=True)
+        target.rename(work)
+if any((work / name).read_bytes() != data for name, data in changes.items()):
+    raise RuntimeError("运行时副本被改动，请保留修改并在新运行时重新载入。")
+os.chdir(work)
+print(hw.upper(), "版本", tag, "（与本机的同步状态.txt 或终端核对）", work)
+if hw in ("hw3", "hw4"):
+    print("新版代码请先按题面运行 !make，CUDA 题需要 GPU 运行时。")
+if any(name in sys.modules for name in ("needle", "simple_ml", "models")):
+    print("训练单元可能仍引用旧模块。切换版本后请重启会话并重新载入。命令行测试会启动新进程。")

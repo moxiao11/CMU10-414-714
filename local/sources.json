@@ -1,0 +1,113 @@
+{
+  "hw0": {
+    "commit": "64862053e2d82ca465307a76b25ef0bd30dd08fb",
+    "files": [
+      "src/simple_ml.py",
+      "src/simple_ml_ext.cpp"
+    ]
+  },
+  "hw1": {
+    "commit": "aef53fc0a64652fb280a392d9194ee70d14d093a",
+    "files": [
+      "apps/simple_ml.py",
+      "python/needle/__init__.py",
+      "python/needle/autograd.py",
+      "python/needle/backend_numpy.py",
+      "python/needle/init/__init__.py",
+      "python/needle/init/init_basic.py",
+      "python/needle/ops/__init__.py",
+      "python/needle/ops/ops_mathematic.py"
+    ]
+  },
+  "hw2": {
+    "commit": "efd456b97e22fd3ce49d338bad1249a104147816",
+    "files": [
+      "apps/mlp_resnet.py",
+      "python/needle/__init__.py",
+      "python/needle/autograd.py",
+      "python/needle/backend_numpy.py",
+      "python/needle/data/__init__.py",
+      "python/needle/data/data_basic.py",
+      "python/needle/data/data_transforms.py",
+      "python/needle/data/datasets/__init__.py",
+      "python/needle/data/datasets/mnist_dataset.py",
+      "python/needle/data/datasets/ndarray_dataset.py",
+      "python/needle/init/__init__.py",
+      "python/needle/init/init_basic.py",
+      "python/needle/init/init_initializers.py",
+      "python/needle/nn/__init__.py",
+      "python/needle/nn/nn_basic.py",
+      "python/needle/ops/__init__.py",
+      "python/needle/ops/ops_logarithmic.py",
+      "python/needle/ops/ops_mathematic.py",
+      "python/needle/ops/ops_tuple.py",
+      "python/needle/optim.py"
+    ]
+  },
+  "hw3": {
+    "commit": "b8e8825b983e7f0ef494d978a1e272406b482b72",
+    "files": [
+      "python/needle/__init__.py",
+      "python/needle/autograd.py",
+      "python/needle/backend_ndarray/__init__.py",
+      "python/needle/backend_ndarray/ndarray.py",
+      "python/needle/backend_ndarray/ndarray_backend_numpy.py",
+      "python/needle/backend_numpy.py",
+      "python/needle/backend_selection.py",
+      "python/needle/data/__init__.py",
+      "python/needle/data/data_basic.py",
+      "python/needle/data/data_transforms.py",
+      "python/needle/data/datasets/__init__.py",
+      "python/needle/data/datasets/mnist_dataset.py",
+      "python/needle/data/datasets/ndarray_dataset.py",
+      "python/needle/init/__init__.py",
+      "python/needle/init/init_basic.py",
+      "python/needle/init/init_initializers.py",
+      "python/needle/nn/__init__.py",
+      "python/needle/nn/nn_basic.py",
+      "python/needle/ops/__init__.py",
+      "python/needle/ops/ops_logarithmic.py",
+      "python/needle/ops/ops_mathematic.py",
+      "python/needle/ops/ops_tuple.py",
+      "python/needle/optim.py",
+      "src/ndarray_backend_cpu.cc",
+      "src/ndarray_backend_cuda.cu"
+    ]
+  },
+  "hw4": {
+    "commit": "f12d0b734e3663c8ceb63c4ade615bfd9e9f87af",
+    "files": [
+      "apps/models.py",
+      "apps/simple_ml.py",
+      "python/needle/__init__.py",
+      "python/needle/autograd.py",
+      "python/needle/backend_ndarray/__init__.py",
+      "python/needle/backend_ndarray/ndarray.py",
+      "python/needle/backend_ndarray/ndarray_backend_numpy.py",
+      "python/needle/backend_numpy.py",
+      "python/needle/backend_selection.py",
+      "python/needle/data/__init__.py",
+      "python/needle/data/data_basic.py",
+      "python/needle/data/data_transforms.py",
+      "python/needle/data/datasets/__init__.py",
+      "python/needle/data/datasets/cifar10_dataset.py",
+      "python/needle/data/datasets/mnist_dataset.py",
+      "python/needle/data/datasets/ndarray_dataset.py",
+      "python/needle/data/datasets/ptb_dataset.py",
+      "python/needle/init/__init__.py",
+      "python/needle/init/init_basic.py",
+      "python/needle/init/init_initializers.py",
+      "python/needle/nn/__init__.py",
+      "python/needle/nn/nn_basic.py",
+      "python/needle/nn/nn_conv.py",
+      "python/needle/nn/nn_sequence.py",
+      "python/needle/ops/__init__.py",
+      "python/needle/ops/ops_logarithmic.py",
+      "python/needle/ops/ops_mathematic.py",
+      "python/needle/ops/ops_tuple.py",
+      "python/needle/optim.py",
+      "src/ndarray_backend_cpu.cc",
+      "src/ndarray_backend_cuda.cu"
+    ]
+  }
+}

@@ -2,6 +2,14 @@
 
 [CMU Deep Learning Systems](https://dlsyscourse.org/assignments/) 的非官方中文翻译。
 
+## 本地写代码，Colab 运行
+
+从博客下载 [HW0](https://moxiao11.github.io/courses/dlsys-hw0/) · [HW1](https://moxiao11.github.io/courses/dlsys-hw1/) · [HW2](https://moxiao11.github.io/courses/dlsys-hw2/) · [HW3](https://moxiao11.github.io/courses/dlsys-hw3/) · [HW4](https://moxiao11.github.io/courses/dlsys-hw4/) 的本地作业包。解压到桌面，用本机编辑器完成作业。[同步指南和配套 Colab](local/README.md) 包含 Google Drive 设置、按版本载入和 MoGrade 查分入口。原来的云端编辑版与直译版仍可使用。
+
+维护时先生成自测版，再运行 `python3 scripts/build_local.py` 更新本地同步版。加上 `--output /path/to/downloads` 可生成五份网站用的 ZIP，起始文件仅取自固定版本的官方 Git 仓库。若已有五份上游仓库，使用 `--repos /path/to/repos` 指定它们的父目录。
+
+运行 `python3 scripts/check_local.py` 核对测试和提交单元。加上 `--repos /path/to/repos --downloads /path/to/downloads` 可离线核对起始包和个人源码清单。
+
 ## MoGrade 加测（可选）
 
 HW0–HW4 每份作业另有 3 组自编小样本测试，每组 3 个检查点。使用同一个账号和密钥，原题与加测分别记录最佳成绩和历史。新版自测笔记本末尾可以按组运行，或在成绩页选择「加测」查看每一项。无需 GPU，HW3 和 HW4 需先编译 CPU 后端。
