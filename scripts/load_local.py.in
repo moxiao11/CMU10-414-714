@@ -73,6 +73,7 @@ if not work.exists():
 if any((work / name).read_bytes() != data for name, data in changes.items()):
     raise RuntimeError("运行时副本被改动，请保留修改并在新运行时重新载入。")
 os.chdir(work)
+@IMPORT_SETUP@
 print(hw.upper(), "版本", tag, "（与本机的同步状态.txt 或终端核对）", work)
 if hw in ("hw3", "hw4"):
     print("新版代码请先按题面运行 !make，CUDA 题需要 GPU 运行时。")

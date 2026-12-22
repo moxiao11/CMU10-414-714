@@ -6,7 +6,27 @@ from pathlib import Path
 import subprocess
 from zipfile import ZipFile
 
-from build_local import LOCAL, PREFIX, ROOT, SPECS
+from build_local import HW0_IMPORT_SETUP, LOCAL, PREFIX, ROOT, SPECS
+
+
+def check_hw0_imports(loader):
+    """在同一会话切换源码版本，包含首次直接运行训练单元的情况。"""
+    import sys
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+
+    assert HW0_IMPORT_SETUP in loader
+    with TemporaryDirectory() as temp, patch.object(sys, "path", list(sys.path)), patch.dict(sys.modules):
+        root = Path(temp)
+        for tag in ("first", "second", "first"):
+            work = root / tag
+            src = work / "src"
+            src.mkdir(parents=True, exist_ok=True)
+            (src / "simple_ml.py").write_text(f"version = {tag!r}\n")
+            exec(HW0_IMPORT_SETUP, {"root": root, "work": work, "sys": sys})
+            import simple_ml
+            assert simple_ml.version == tag and Path(simple_ml.__file__).parent == src
+
 
 
 def check(hw, spec, repo, downloads):
@@ -20,6 +40,8 @@ def check(hw, spec, repo, downloads):
     assert new[2:] == code(original)[2 if hw == "hw0" else 1:], "测试或提交单元被修改"
     compile(new[1], hw, "exec")
     assert spec["commit"] in new[1] and PREFIX.rstrip("/") in new[1]
+    if hw == "hw0":
+        check_hw0_imports(new[1])
     if not downloads:
         return
 

@@ -13,6 +13,17 @@ PREFIX = "CSer/Lectures/CMU10714/"
 SITE = "https://mograde-hw0.mograde-hw0.workers.dev/"
 
 
+HW0_IMPORT_SETUP = """# 训练在当前内核执行，切换版本时要让导入路径与命令行测试一致。
+import importlib
+src_dir = str(work / "src")
+sys.path[:] = [src_dir] + [p for p in sys.path if p != src_dir and
+                           not (p.startswith(str(root) + "/") and p.endswith("/src"))]
+for module_name in ("simple_ml", "simple_ml_ext"):
+    sys.modules.pop(module_name, None)
+importlib.invalidate_caches()
+"""
+
+
 def notebook(hw, spec):
     doc = json.loads((ROOT / hw / f"{hw}-mograde.ipynb").read_text(encoding="utf-8"))
     cells = doc["cells"]
@@ -57,6 +68,7 @@ def notebook(hw, spec):
     update(1, "# @title 环境准备 · 每个运行时执行一次\n" + install)
     code = (ROOT / "scripts/load_local.py.in").read_text(encoding="utf-8").strip()
     code = code.replace("@HW@", hw).replace("@SHA@", spec["commit"]).replace("@FILES@", "\n".join(spec["files"]))
+    code = code.replace("@IMPORT_SETUP@\n", HW0_IMPORT_SETUP if hw == "hw0" else "")
     compile(code, hw, "exec")
     if hw == "hw0":
         update(2, "重连运行时后请重新运行环境准备、载入代码和[连接单元](#scrollTo=hw0-login)。")
